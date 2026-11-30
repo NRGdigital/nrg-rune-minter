@@ -13,9 +13,9 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/NRGdigital/nrg-runes-minter/internal/bitcoin"
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
-	"github.com/NRGdigital/nrg-runes-minter/internal/engine"
+	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
 )
 
 var (

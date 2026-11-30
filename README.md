@@ -28,7 +28,7 @@ Reboot when prompted, open **Ubuntu**, and continue below.
 
 ### 1. Install via CLI (Linux / WSL `amd64` & `arm64`)
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NRGdigital/nrg-runes-minter/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/NRGdigital/nrg-rune-minter/main/scripts/install.sh | bash
 ```
 
 ### 2. Enable Local Tor Privacy (Optional, Recommended on WSL/Ubuntu)
@@ -57,8 +57,8 @@ Each GitHub Release also includes an automated `nrg-rune-minter_<version>_window
 ## Build From Source (Go 1.24+)
 
 ```bash
-git clone https://github.com/NRGdigital/nrg-runes-minter.git
-cd nrg-runes-minter
+git clone https://github.com/NRGdigital/nrg-rune-minter.git
+cd nrg-rune-minter
 go mod tidy
 go test -v ./...
 make build

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${NRG_REPO:-NRGdigital/nrg-runes-minter}"
+REPO="${NRG_REPO:-NRGdigital/nrg-rune-minter}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 BIN_NAME="nrg-rune-minter"
 

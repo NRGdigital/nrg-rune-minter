@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 )
 
 // APIBackend implements Mode 2: Standalone Desktop / WSL mode using a local hot key

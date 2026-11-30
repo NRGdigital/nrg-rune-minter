@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/NRGdigital/nrg-runes-minter/internal/bitcoin"
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 )
 
 type State string

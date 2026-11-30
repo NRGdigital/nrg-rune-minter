@@ -10,8 +10,8 @@ import (
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/NRGdigital/nrg-runes-minter/internal/bitcoin"
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 )
 
 type wizardStep int

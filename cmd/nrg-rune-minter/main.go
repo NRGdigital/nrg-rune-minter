@@ -10,10 +10,10 @@ import (
 	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/NRGdigital/nrg-runes-minter/internal/bitcoin"
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
-	"github.com/NRGdigital/nrg-runes-minter/internal/engine"
-	"github.com/NRGdigital/nrg-runes-minter/internal/tui"
+	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
+	"github.com/NRGdigital/nrg-rune-minter/internal/tui"
 )
 
 // Version is injected at build time via -ldflags.

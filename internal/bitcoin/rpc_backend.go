@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/NRGdigital/nrg-runes-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 )
 
 // RPCBackend implements Mode 1: direct JSON-RPC communication with a sovereign Bitcoin Core node.

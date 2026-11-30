@@ -1,4 +1,4 @@
-module github.com/NRGdigital/nrg-runes-minter
+module github.com/NRGdigital/nrg-rune-minter
 
 go 1.24.0
 
