@@ -32,7 +32,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Printf("nrg-runes-minter %s (Apache-2.0 | NRG Digital / nrg.monster)\n", Version)
+		fmt.Printf("NRG Rune Minter %s (Apache-2.0 | NRG Digital / nrg.monster)\n", Version)
 		return
 	}
 

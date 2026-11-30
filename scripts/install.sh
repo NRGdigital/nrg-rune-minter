@@ -3,7 +3,7 @@ set -euo pipefail
 
 REPO="${NRG_REPO:-NRGdigital/nrg-runes-minter}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
-BIN_NAME="nrg-runes-minter"
+BIN_NAME="nrg-rune-minter"
 
 ORANGE='\033[38;5;208m'
 GREEN='\033[0;32m'
@@ -12,7 +12,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${ORANGE}====================================================${NC}"
-echo -e "${ORANGE}   NRG RUNES MINTER  |  Linux & WSL CLI Installer   ${NC}"
+echo -e "${ORANGE}   NRG Rune Minter   |  Linux & WSL CLI Installer   ${NC}"
 echo -e "${ORANGE}             NRG Digital / nrg.monster              ${NC}"
 echo -e "${ORANGE}====================================================${NC}"
 
@@ -21,7 +21,7 @@ ARCH="$(uname -m)"
 
 if [[ "$OS" != "linux" ]]; then
   echo -e "${RED}Error: This installer targets Linux & Windows WSL (detected: $OS).${NC}"
-  echo "For native Windows (unsupported), download the windows-amd64.zip from GitHub Releases."
+  echo "For native Windows (unsupported), download the Windows amd64 ZIP from GitHub Releases."
   exit 1
 fi
 
@@ -39,7 +39,7 @@ RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest
 TAG="$(echo "$RELEASE_JSON" | grep -m1 '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')"
 
 if [[ -z "$TAG" ]]; then
-  echo -e "${RED}Could not determine latest release tag. Build from source with: go build ./cmd/nrg-runes-minter${NC}"
+  echo -e "${RED}Could not determine latest release tag. Build from source with: go build ./cmd/nrg-rune-minter${NC}"
   exit 1
 fi
 

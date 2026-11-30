@@ -341,7 +341,7 @@ func (e *Engine) notifyTelegram(ctx context.Context, text string) {
 	endpoint := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", e.cfg.TelegramBotTok)
 	form := url.Values{}
 	form.Set("chat_id", e.cfg.TelegramChatID)
-	form.Set("text", "[NRG Runes Minter] "+text)
+	form.Set("text", "[NRG Rune Minter] "+text)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, nil)
 	if err != nil {
 		return

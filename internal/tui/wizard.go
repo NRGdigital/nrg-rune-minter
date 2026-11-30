@@ -261,7 +261,7 @@ func (m WizardModel) submitFields() (tea.Model, tea.Cmd) {
 func (m WizardModel) View() string {
 	var b strings.Builder
 
-	b.WriteString(BannerStyle.Render("NRG RUNES MINTER  •  FIRST-RUN SETUP WIZARD  •  nrg.monster"))
+	b.WriteString(BannerStyle.Render("NRG Rune Minter  •  FIRST-RUN SETUP WIZARD  •  nrg.monster"))
 	b.WriteString("\n\n")
 
 	switch m.step {

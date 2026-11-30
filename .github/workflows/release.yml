@@ -1,4 +1,4 @@
-name: Build & Release NRG Runes Minter
+name: Build & Release NRG Rune Minter
 
 on:
   push:
@@ -54,20 +54,20 @@ jobs:
           LDFLAGS="-s -w -X main.Version=${TAG}"
 
           # 1. Official Linux / WSL amd64
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/nrg-runes-minter ./cmd/nrg-runes-minter
-          tar -C dist -czf "dist/nrg-runes-minter_${TAG}_linux_amd64.tar.gz" nrg-runes-minter
-          rm -f dist/nrg-runes-minter
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/nrg-rune-minter ./cmd/nrg-rune-minter
+          tar -C dist -czf "dist/nrg-rune-minter_${TAG}_linux_amd64.tar.gz" nrg-rune-minter
+          rm -f dist/nrg-rune-minter
 
           # 2. Official Linux / Pi / Umbrel / Start9 arm64
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/nrg-runes-minter ./cmd/nrg-runes-minter
-          tar -C dist -czf "dist/nrg-runes-minter_${TAG}_linux_arm64.tar.gz" nrg-runes-minter
-          rm -f dist/nrg-runes-minter
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/nrg-rune-minter ./cmd/nrg-rune-minter
+          tar -C dist -czf "dist/nrg-rune-minter_${TAG}_linux_arm64.tar.gz" nrg-rune-minter
+          rm -f dist/nrg-rune-minter
 
           # 3. Unsupported native Windows amd64 ZIP (community convenience build)
           mkdir -p dist/winpkg
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/winpkg/nrg-runes-minter.exe ./cmd/nrg-runes-minter
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/winpkg/nrg-rune-minter.exe ./cmd/nrg-rune-minter
           cp LICENSE README.md dist/winpkg/
-          (cd dist/winpkg && zip -q "../nrg-runes-minter_${TAG}_windows_amd64_unsupported.zip" nrg-runes-minter.exe LICENSE README.md)
+          (cd dist/winpkg && zip -q "../nrg-rune-minter_${TAG}_windows_amd64_unsupported.zip" nrg-rune-minter.exe LICENSE README.md)
           rm -rf dist/winpkg
 
           # 4. Generate SHA256SUMS.txt
@@ -79,7 +79,7 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            ## NRG Runes Minter ${{ github.ref_name }}
+            ## NRG Rune Minter ${{ github.ref_name }}
             **Apache-2.0 Open-Source Release by NRG Digital (`nrg.monster`)**
 
             ### Recommended Install (Linux / Windows WSL)
@@ -88,9 +88,9 @@ jobs:
             ```
 
             ### Release Assets
-            - `nrg-runes-minter_${{ github.ref_name }}_linux_amd64.tar.gz` — **Official** (Linux x86_64 & Windows WSL)
-            - `nrg-runes-minter_${{ github.ref_name }}_linux_arm64.tar.gz` — **Official** (Linux ARM64 / Raspberry Pi / Umbrel / Start9)
-            - `nrg-runes-minter_${{ github.ref_name }}_windows_amd64_unsupported.zip` — **Unsupported** native Windows build (may trigger SmartScreen; WSL is recommended for clean Tor support)
+            - `nrg-rune-minter_${{ github.ref_name }}_linux_amd64.tar.gz` — **Official** (Linux x86_64 & Windows WSL)
+            - `nrg-rune-minter_${{ github.ref_name }}_linux_arm64.tar.gz` — **Official** (Linux ARM64 / Raspberry Pi / Umbrel / Start9)
+            - `nrg-rune-minter_${{ github.ref_name }}_windows_amd64_unsupported.zip` — **Unsupported** native Windows build (may trigger SmartScreen; WSL is recommended for clean Tor support)
             - `SHA256SUMS.txt` — Verification checksums
 
             **Donate BTC or Runes:** `bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd`

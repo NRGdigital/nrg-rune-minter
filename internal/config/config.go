@@ -18,7 +18,7 @@ const (
 	DonationAddress = "bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd"
 )
 
-// Config holds persistent operational settings for NRG Runes Minter.
+// Config holds persistent operational settings for NRG Rune Minter.
 type Config struct {
 	Mode string `json:"mode"` // "rpc" (Bitcoin Core) or "api" (Standalone Esplora)
 
@@ -68,13 +68,26 @@ func DefaultConfig() *Config {
 	}
 }
 
-// DefaultPath resolves ~/.nrg-runes-minter/config.json.
+// DefaultPath prefers the new name and reuses any existing legacy configuration.
 func DefaultPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve home directory: %w", err)
 	}
-	return filepath.Join(home, ".nrg-runes-minter", "config.json"), nil
+	current := filepath.Join(home, ".nrg-rune-minter", "config.json")
+	if _, err := os.Lstat(current); err == nil {
+		return current, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("check config %s: %w", current, err)
+	}
+
+	legacy := filepath.Join(home, ".nrg-runes-minter", "config.json")
+	if _, err := os.Lstat(legacy); err == nil {
+		return legacy, nil
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("check legacy config %s: %w", legacy, err)
+	}
+	return current, nil
 }
 
 // Exists checks whether the config file is present on disk.

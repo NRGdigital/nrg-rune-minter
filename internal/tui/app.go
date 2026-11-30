@@ -99,7 +99,7 @@ func NewApp(version string, cfg *config.Config, eng *engine.Engine, ctx context.
 		progBar: pb,
 		width:   96,
 		state:   engine.StateInitializing,
-		logs:    []string{"NRG Runes Minter booted. Target: UNCOMMON•GOODS (1:0) @ 125 vB."},
+		logs:    []string{"NRG Rune Minter booted. Target: UNCOMMON•GOODS (1:0) @ 125 vB."},
 	}
 }
 
@@ -217,7 +217,7 @@ func (m AppModel) View() string {
 	var b strings.Builder
 
 	// 1. Header Banner
-	headerLeft := fmt.Sprintf("NRG RUNES MINTER %s  •  UNCOMMON•GOODS (1:0)  •  nrg.monster", m.version)
+	headerLeft := fmt.Sprintf("NRG Rune Minter %s  •  UNCOMMON•GOODS (1:0)  •  nrg.monster", m.version)
 	b.WriteString(BannerStyle.Render(headerLeft))
 	b.WriteString("\n")
 

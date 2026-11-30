@@ -1,8 +1,8 @@
 # Binaries & build artifacts
 /bin/
 /dist/
-/nrg-runes-minter
-/nrg-runes-minter.exe
+/nrg-rune-minter
+/nrg-rune-minter.exe
 *.zip
 *.tar.gz
 SHA256SUMS.txt

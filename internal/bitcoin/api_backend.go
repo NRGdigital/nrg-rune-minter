@@ -57,7 +57,7 @@ func (a *APIBackend) getText(ctx context.Context, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "nrg-runes-minter/0.1 (https://nrg.monster)")
+	req.Header.Set("User-Agent", "nrg-rune-minter/0.1 (https://nrg.monster)")
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return "", err
@@ -185,7 +185,7 @@ func (a *APIBackend) BroadcastMint(ctx context.Context, tx *BuiltMintTx) (string
 		return "", err
 	}
 	req.Header.Set("Content-Type", "text/plain")
-	req.Header.Set("User-Agent", "nrg-runes-minter/0.1 (https://nrg.monster)")
+	req.Header.Set("User-Agent", "nrg-rune-minter/0.1 (https://nrg.monster)")
 
 	resp, err := a.client.Do(req)
 	if err != nil {
