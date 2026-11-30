@@ -1,0 +1,19 @@
+# Binaries & build artifacts
+/bin/
+/dist/
+/nrg-runes-minter
+/nrg-runes-minter.exe
+*.zip
+*.tar.gz
+SHA256SUMS.txt
+
+# Local user configs & secrets
+config.json
+*.wif
+*.key
+.env
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
