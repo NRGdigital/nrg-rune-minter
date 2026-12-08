@@ -20,7 +20,7 @@ import (
 	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 )
 
-// RPCBackend implements Mode 1: direct JSON-RPC communication with a sovereign Bitcoin Core node.
+// RPCBackend communicates directly with a Bitcoin Core node over JSON-RPC.
 type RPCBackend struct {
 	cfg    *config.Config
 	client *http.Client
@@ -108,7 +108,7 @@ func (r *RPCBackend) call(ctx context.Context, useWallet bool, method string, pa
 	if err != nil {
 		return fmt.Errorf("rpc %s request failed: %w", method, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {

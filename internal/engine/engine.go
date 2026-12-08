@@ -53,12 +53,12 @@ type Engine struct {
 	backend bitcoin.Backend
 	events  chan Event
 
-	mu               sync.Mutex
-	paused           bool
-	inFlightByTip    map[string]int // unconfirmed tip txid -> mint count in that chain
-	totalConfirmed   int
-	totalFeeSats     int64
-	lastBlockHeight  int64
+	mu              sync.Mutex
+	paused          bool
+	inFlightByTip   map[string]int // unconfirmed tip txid -> mint count in that chain
+	totalConfirmed  int
+	totalFeeSats    int64
+	lastBlockHeight int64
 }
 
 func New(cfg *config.Config, backend bitcoin.Backend) *Engine {
@@ -334,7 +334,7 @@ func (e *Engine) notifyTelegram(ctx context.Context, text string) {
 	if e.cfg.TelegramBotTok == "" || e.cfg.TelegramChatID == "" {
 		return
 	}
-	client, err := bitcoin.NewHTTPClient(e.cfg.TorForTelegram && e.cfg.UseTor, e.cfg.TorSOCKS5, 12*time.Second)
+	client, err := bitcoin.NewHTTPClient(e.cfg.TorForTelegram, e.cfg.TorSOCKS5, 12*time.Second)
 	if err != nil {
 		return
 	}
@@ -349,6 +349,6 @@ func (e *Engine) notifyTelegram(ctx context.Context, text string) {
 	req.URL.RawQuery = form.Encode()
 	resp, err := client.Do(req)
 	if err == nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 }

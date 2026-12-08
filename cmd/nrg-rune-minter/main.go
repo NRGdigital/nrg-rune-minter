@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"os"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
 	"github.com/NRGdigital/nrg-rune-minter/internal/config"
 	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
 	"github.com/NRGdigital/nrg-rune-minter/internal/tui"
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 // Version is injected at build time via -ldflags.
@@ -55,7 +55,6 @@ func main() {
 				fmt.Println("Setup cancelled.")
 				return
 			}
-			forceWizard = false
 		} else {
 			cfg, err = config.Load(*cfgPath)
 			if err != nil {
@@ -64,11 +63,7 @@ func main() {
 			}
 		}
 
-		backend, err := buildBackend(cfg)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Failed to initialize backend: %v\nRun with --wizard to fix settings.\n", err)
-			os.Exit(1)
-		}
+		backend := bitcoin.NewRPCBackend(cfg)
 
 		ctx, cancel := context.WithCancel(context.Background())
 		eng := engine.New(cfg, backend)
@@ -88,16 +83,5 @@ func main() {
 			continue
 		}
 		return
-	}
-}
-
-func buildBackend(cfg *config.Config) (bitcoin.Backend, error) {
-	switch cfg.Mode {
-	case config.ModeRPC:
-		return bitcoin.NewRPCBackend(cfg), nil
-	case config.ModeAPI:
-		return bitcoin.NewAPIBackend(cfg)
-	default:
-		return nil, fmt.Errorf("unsupported mode: %s", cfg.Mode)
 	}
 }

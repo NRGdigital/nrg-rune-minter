@@ -20,7 +20,7 @@ type WorkerUTXO struct {
 	Confirmations int64
 }
 
-// NetworkHealth captures live node/API status, block height, fee floor, and Tor privacy audit.
+// NetworkHealth captures live node status, block height, fee floor, and Tor privacy audit.
 type NetworkHealth struct {
 	BackendName    string
 	BlockHeight    int64
@@ -32,7 +32,7 @@ type NetworkHealth struct {
 	Detail         string
 }
 
-// Backend abstracts Mode 1 (Bitcoin Core JSON-RPC) and Mode 2 (Standalone API).
+// Backend defines the Bitcoin Core operations used by the minting engine.
 type Backend interface {
 	Name() string
 	Health(ctx context.Context) (*NetworkHealth, error)
