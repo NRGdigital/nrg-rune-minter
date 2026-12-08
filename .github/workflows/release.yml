@@ -2,49 +2,56 @@ name: Build & Release NRG Rune Minter
 
 on:
   push:
-    branches: ["main"]
     tags: ["v*"]
-  pull_request:
-    branches: ["main"]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  test:
-    name: Go Vet & Unit Tests
+  verify:
+    name: Go Vet & Race Tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
 
-      - name: Tidy & verify modules
-        run: go mod tidy
-
-      - name: Run unit tests (Runestone hex & 125-vB Low-R grinder)
-        run: go test -race -v ./...
+      - name: Check gofmt
+        run: |
+          UNFORMATTED="$(gofmt -l .)"
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Unformatted Go files:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
 
       - name: Run go vet
         run: go vet ./...
 
+      - name: Run unit tests with race detector
+        run: go test -race -v ./...
+
   release:
-    name: Build Release Artifacts (Linux/WSL + Unsupported Windows ZIP)
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+    name: Build, Attest & Publish Release
+    needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
 
       - name: Build cross-platform binaries
         env:
@@ -74,26 +81,42 @@ jobs:
           (cd dist && sha256sum *.tar.gz *.zip > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 
+      - name: Generate SLSA build provenance attestations
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           generate_release_notes: true
           body: |
             ## NRG Rune Minter ${{ github.ref_name }}
             **Apache-2.0 Open-Source Release by NRG Digital (`nrg.monster`)**
 
+            > **Scope (`v0.1.0`):** Connects directly to your synced **Bitcoin Core** node over JSON-RPC (`Mode 1`). Signing keys stay inside `bitcoind`.
+
             ### Recommended Install (Linux / Windows WSL)
             ```bash
             curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.sh | bash
             ```
 
+            ### Verify Checksum & Build Provenance
+            ```bash
+            sha256sum -c SHA256SUMS.txt --ignore-missing
+            gh attestation verify nrg-rune-minter_${{ github.ref_name }}_linux_amd64.tar.gz --repo ${{ github.repository }}
+            ```
+
             ### Release Assets
             - `nrg-rune-minter_${{ github.ref_name }}_linux_amd64.tar.gz` — **Official** (Linux x86_64 & Windows WSL)
             - `nrg-rune-minter_${{ github.ref_name }}_linux_arm64.tar.gz` — **Official** (Linux ARM64 / Raspberry Pi / Umbrel / Start9)
-            - `nrg-rune-minter_${{ github.ref_name }}_windows_amd64_unsupported.zip` — **Unsupported** native Windows build (may trigger SmartScreen; WSL is recommended for clean Tor support)
+            - `nrg-rune-minter_${{ github.ref_name }}_windows_amd64_unsupported.zip` — **Unsupported** native Windows build (may trigger SmartScreen; WSL is recommended)
             - `SHA256SUMS.txt` — Verification checksums
 
-            **Donate BTC or Runes:** `bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd`
+            **Zero service fees (`0 sats`).** Voluntary BTC or Runes donation: `bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd`
           files: |
             dist/*.tar.gz
             dist/*.zip

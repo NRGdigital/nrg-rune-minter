@@ -1,91 +1,120 @@
 # NRG Rune Minter
 
+[![CI](https://github.com/NRGdigital/nrg-rune-minter/actions/workflows/ci.yml/badge.svg)](https://github.com/NRGdigital/nrg-rune-minter/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/NRGdigital/nrg-rune-minter)](https://github.com/NRGdigital/nrg-rune-minter/releases)
+[![Go Version](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go)](go.mod)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
 **Sovereign, low-R grinded `125 vB` (`15-sat`) `UNCOMMON•GOODS` (`1:0`) Runes batch minter with an animated terminal dashboard.**
 
-Built in pure Go + [Bubble Tea](https://github.com/charmbracelet/bubbletea) by **NRG Digital (`nrg.monster`)** and released under the **Apache 2.0 License**.
+Built in pure Go + [Bubble Tea](https://github.com/charmbracelet/bubbletea) by **NRG Digital ([nrg.monster](https://nrg.monster))** under the **Apache-2.0 License** with **`0 sats` service fees**.
+
+> **`v0.1.0` Scope (Bitcoin Core RPC Only):** `v0.1.0` connects directly to your synced **Bitcoin Core** mainnet node over local JSON-RPC (`Mode 1`). Signing keys stay strictly inside `bitcoind`. Standalone API mode (`Mode 2`), the local `stdio` MCP server (`nrg-rune-minter mcp`), and the dual Antigravity / Codex plugin are scheduled in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+<!-- Screenshot placeholder: add docs/assets/tui-dashboard.png prior to v0.1.0 tag -->
 
 ---
 
-## Features
+## Core Protocol & Safety Highlights
 
-- **Dual Operating Modes (First-Run Setup Wizard):**
-  - **[1] Sovereign Bitcoin Core RPC Mode (Recommended):** Connects directly to your local/LAN Bitcoin Core 29.1+ / 32.1 node over JSON-RPC. Private keys never leave `bitcoind`, pre-flight checks run via `testmempoolaccept`, and the dashboard audits `getnetworkinfo` live (`TOR ON | LEAKED IPs: 0`).
-  - **[2] Standalone API Mode (No Full Node Required):** Generates or imports an isolated mainnet Native SegWit (`bc1q`) hot key (`chmod 0600`), signs and grinds transactions locally in memory, and broadcasts via any Esplora/mempool.space API—optionally routed strictly through a local **Tor SOCKS5** proxy (`127.0.0.1:9050`).
-- **Deterministic `125 vB` (`500 WU`) Low-R Grinding:** Iterates `nLockTime` (up to `4,096` attempts) to trim ECDSA DER signatures to `<= 70` bytes so every `UNCOMMON•GOODS` (`6a5d0414011400`) mint hits exact `125 vB` (`15 sats` = `0.120 sat/vB`).
-- **Zero-UTXO-Bloat Worker Chaining:** Recycles all minted Runes onto `vout 0` across 24-tx batches (respecting the 25-ancestor relay limit) with hard **600-sat reserve/dust protection** and an automatic **`0.15 sat/vB` mempool circuit breaker**.
-- **Animated Terminal UI:** Pulsing radar standby animation, live grinding & broadcast progress bars, green block-confirmation flash alerts, real-time worker UTXO table, and optional Tor-routed Telegram notifications.
+- **Exact `UNCOMMON•GOODS` (`1:0`) Runestone:** Emits the 7-byte `OP_RETURN` scriptPubKey `6a5d0414011400` and recycles all accumulated Runes onto `vout 0`.
+- **Deterministic `125 vB` (`<= 500 WU`) Low-R Grinding:** Iterates `nLockTime` (up to `4,096` attempts) via Bitcoin Core's wallet signer for `15 sats` flat fee (`0.120 sat/vB`).
+- **Capital & Relay Guardrails:** Enforces a `24-tx` ancestor cap per confirmed worker UTXO, a **`600-sat` worker reserve floor** (`>= 546-sat` dust protection), `testmempoolaccept` pre-flight validation, and an automatic **`0.15 sat/vB` mempool circuit breaker**.
+- **Privacy & Telemetry:** Audits Bitcoin Core `getnetworkinfo` live (`TOR ON | LEAKED IPs: 0`), displays worker UTXO runways, block confirmation alerts, and optional Tor-routed Telegram notifications.
 
 ---
 
-## Quickstart: Linux & Windows WSL (Official Supported Path)
+## 3-Step Quickstart (Linux & Windows WSL)
 
-### Windows 11 Users (One-Time WSL Setup)
-Open PowerShell as Administrator and run:
-```powershell
-wsl --install
+Linux (`amd64`, `arm64`) and Windows 11 **Ubuntu WSL** are the supported platforms.
+
+### Step 1 — Prepare a Synced Bitcoin Core Wallet (`Mode 1`)
+Ensure `server=1` is enabled in `bitcoin.conf`, verify `chain: "main"` and `initialblockdownload: false` (`bitcoin-cli getblockchaininfo`), and create a dedicated wallet with an **unfunded** Native SegWit (`bc1q`) address:
+
+```bash
+bitcoin-cli -named createwallet wallet_name=runes_minter load_on_startup=true
+bitcoin-cli -rpcwallet=runes_minter getnewaddress "mint-test" "bech32"
 ```
-Reboot when prompted, open **Ubuntu**, and continue below.
 
-### 1. Install via CLI (Linux / WSL `amd64` & `arm64`)
+### Step 2 — Install & Verify `nrg-rune-minter`
+
+**Option A: Checksum-verifying installer (Linux / Ubuntu WSL):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NRGdigital/nrg-rune-minter/main/scripts/install.sh | bash
 ```
 
-### 2. Enable Local Tor Privacy (Optional, Recommended on WSL/Ubuntu)
-```bash
-sudo apt update && sudo apt install -y tor
-sudo service tor start
-```
-Tor listens on `127.0.0.1:9050` by default.
+*(On Windows 11, run `wsl --install -d Ubuntu` once in Administrator PowerShell and finish Ubuntu setup first.)*
 
-### 3. Launch the Interactive Setup Wizard & Dashboard
+**Option B: Independent checksum & SLSA provenance verification:**
 ```bash
-nrg-rune-minter
+sha256sum -c SHA256SUMS.txt --ignore-missing
+gh attestation verify nrg-rune-minter_<version>_linux_amd64.tar.gz --repo NRGdigital/nrg-rune-minter
 ```
 
-New setups save their config to `~/.nrg-rune-minter/config.json`. If you set up an earlier build, the app continues using your existing config under `~/.nrg-runes-minter/`.
-Choose **`[1]` Bitcoin Core RPC** or **`[2]` Standalone API Mode**, verify your settings, and fund your worker `bc1q` address with a small hot-wallet balance (e.g., `50,000–200,000 sats`, optionally split across 2–4 UTXOs for parallel 24-tx waves).
-
----
-
-## Native Windows Build (Unsupported)
-
-Each GitHub Release also includes an automated `nrg-rune-minter_<version>_windows_amd64_unsupported.zip` build generated by GitHub Actions with verifiable `SHA256SUMS.txt`. Because unsigned Go binaries that sign Bitcoin transactions can trigger Windows SmartScreen prompts—and Tor setup is far cleaner on Linux—**Windows WSL is strongly recommended**.
-
----
-
-## Build From Source (Go 1.24+)
-
+**Option C: Build from source (`Go 1.24.0+`):**
 ```bash
 git clone https://github.com/NRGdigital/nrg-rune-minter.git
 cd nrg-rune-minter
-go mod tidy
-go test -v ./...
+go test -race -v ./...
 make build
 ./bin/nrg-rune-minter
 ```
+
+### Step 3 — Run the Setup Wizard & Empty-Wallet Test
+```bash
+nrg-rune-minter --config ~/.nrg-rune-minter/core-test.json
+```
+
+Enter your local RPC URL (`http://127.0.0.1:8332`), wallet name (`runes_minter`), `bc1q` worker address, and `.cookie` path (leaving RPC username/password blank). Keep the address unfunded until the dashboard shows your node's block height and `AWAITING WORKER FUNDING` with zero connection errors.
+
+For the full beginner walkthrough, see [`docs/TESTING.md`](docs/TESTING.md) or use the AI-guided prompts in [`docs/AGENT-PROMPTS.md`](docs/AGENT-PROMPTS.md).
+
+---
+
+## Patience Guide & Worker Sizing (`600 + 360 * W` sats)
+
+1. **Expect `0.12 sat/vB` Wait Times:** Bitcoin blocks average ~10 minutes, but `0.120 sat/vB` transactions can wait **hours or days**, fail to propagate across higher-floor peers, or never confirm. Never panic-fund while a batch is pending.
+2. **Why UniSat Shows `0/1` Confirmations:** Active 24-tx worker chains remain unconfirmed in the mempool until mined, so explorers like UniSat display `0/1` confirmations on the active UTXO tip. That is expected—the minter automatically pauses chaining on that worker until the tip confirms.
+3. **Worker Sizing Formula:** Each worker UTXO keeps a `600-sat` reserve floor and spends `360 sats` (`24 * 15 sats`) per full 24-tx wave:
+   - `Sats per worker UTXO = 600 + 360 * W` (e.g., `960 sats` for `1` wave / `24` mints; `2,400 sats` for `5` waves / `120` mints; `4,200 sats` for `10` waves / `240` mints).
+   - Funding a single `615-sat` output executes one `15-sat` mint and stops at the `600-sat` reserve.
+
+| Dashboard Status | Meaning |
+| :--- | :--- |
+| `AWAITING WORKER FUNDING` | No confirmed UTXO `>= 615 sats` yet |
+| `IN-FLIGHT MEMPOOL QUEUE` | Up to 24 chained txs broadcast and awaiting block confirmation |
+| `FEE CIRCUIT BREAKER` | Mempool floor `> 0.15 sat/vB`; auto-resumes when fees drop |
+| `RESERVE FLOOR` | Remaining output `< 615 sats` (`>= 600-sat` reserve protected) |
+
+Hotkeys: **`P`** Pause/Resume · **`T`** Refresh Now · **`W`** Setup Wizard · **`Q`** Safe Quit (in-flight txs remain in mempool).
 
 ---
 
 ## Critical Custody & Safety Warnings
 
-1. **Hot Wallet Only:** Fund your worker `bc1q` address only with small amounts intended for minting fees (e.g., `50,000–200,000 sats`).
-2. **Never Spend Rune UTXOs With a Standard Wallet:** Standard Bitcoin Core wallet sends do not construct Runestone Edict outputs and can burn accumulated Runes. Always import your worker key into a **Rune-aware Native SegWit wallet** (such as UniSat) when transferring or splitting minted `UNCOMMON•GOODS`.
-3. **Verify Releases:** Always check `SHA256SUMS.txt` before executing downloaded binaries.
+1. **Sweep Runes Only to Rune-Aware Vaults:** Standard Bitcoin Core sends and plain BTC-only wallets (such as **Bitkey**) do **not** emit Runestone Edicts and **can permanently burn your Runes**. Sweep finished `UNCOMMON•GOODS` only using a dedicated **Rune-aware Native SegWit wallet** (such as a dedicated **UniSat** or **Xverse** vault).
+2. **Never Share Credentials:** Never share `config.json`, `*.wif`, `.cookie`, `bitcoin.conf`, `wallet.dat`, or RPC passwords with anyone—including AI assistants.
+3. **Native Windows Builds:** Release assets include `nrg-rune-minter_<version>_windows_amd64_unsupported.zip` for convenience, but native Windows remains **unsupported** (SmartScreen warnings + harder Tor setup); Ubuntu WSL is the official Windows path.
 
 ---
 
-## Support & Donations
+## Documentation & Roadmap
 
-NRG Rune Minter is free, open-source software built for the Bitcoin community by **NRG Digital (`nrg.monster`)**.
-
-**Donate BTC or Runes:**
-```text
-bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd
-```
+| Document | Purpose |
+| :--- | :--- |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | 5-phase plan (`v0.1.0` → `v0.4.0+`) across `nrg-rune-minter` & `nrg-plugins` |
+| [`docs/TESTING.md`](docs/TESTING.md) | Step-by-step Core RPC setup, `615-sat` live test, Patience Guide |
+| [`docs/AGENT-PROMPTS.md`](docs/AGENT-PROMPTS.md) | Safe Antigravity & Codex prompts for setup, sizing, and daily ops |
+| [`docs/MCP-ARCHITECTURE.md`](docs/MCP-ARCHITECTURE.md) | `v0.2.0` / `v0.3.0` MCP schemas, `PreToolUse` secret guard, dual plugin spec |
+| [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md) | Phase 5 pre-flip audit, live verification & post-public smoke-test runbook |
+| [`SECURITY.md`](SECURITY.md) | Private vulnerability reporting (`security@nrg.monster`), custody boundaries |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contributor setup, offline test rules, SPDX headers |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history & upcoming milestones |
 
 ---
 
-## License
+## Support & License
 
-Licensed under the **Apache License, Version 2.0**. See [`LICENSE`](LICENSE) for full terms.
+**Zero service fees (`0 sats`).** NRG Rune Minter is open-source software by **NRG Digital LLC ([nrg.monster](https://nrg.monster))** under the [Apache License, Version 2.0](LICENSE).
+
+**Voluntary BTC or Runes Donation:** `bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd`

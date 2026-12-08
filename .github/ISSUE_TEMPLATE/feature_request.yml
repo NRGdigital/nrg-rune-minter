@@ -1,0 +1,40 @@
+name: Feature Request
+description: Propose an improvement aligned with NRG Rune Minter's non-custodial architecture.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check `docs/ROADMAP.md` first to see whether your idea is already planned for `v0.2.0` (Mode 2 API, local MCP, Antigravity/Codex plugin) or `v0.3.0+`.
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target Component
+      options:
+        - Bitcoin Core RPC Backend
+        - Minting Engine / Fee Gate
+        - Bubble Tea TUI / Wizard
+        - Local stdio MCP / Agent Plugin (v0.2.0+)
+        - Installer / CI / Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Proposed Solution
+      description: Describe the problem you want to solve and how it should behave.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Protocol & Custody Guardrails
+      options:
+        - label: Preserves non-custodial boundaries (no key export, no service fees, no secret leakage to AI/logs).
+          required: true
+        - label: Preserves UNCOMMON•GOODS (1:0) Runestone `6a5d0414011400`, `vout 0` recycling, and `>= 546-sat` dust safety.
+          required: true

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/NRGdigital/nrg-rune-minter/security/advisories/new
+    about: Report security, key-handling, or Runestone safety issues privately (or email security@nrg.monster).
