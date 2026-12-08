@@ -1,0 +1,67 @@
+name: Bug Report
+description: Report a reproducible bug without sharing any private keys, configs, or RPC credentials.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **SECURITY WARNING — READ BEFORE SUBMITTING:**
+        **NEVER** paste `private_wif`, `*.wif`, `config.json`, `.cookie` contents, `bitcoin.conf` passwords, `wallet.dat`, or Telegram bot tokens into a GitHub issue. Issues are public!
+
+  - type: checkboxes
+    id: secret_redaction_check
+    attributes:
+      label: Secret Redaction Confirmation
+      options:
+        - label: I confirm I removed all private keys, WIFs, RPC passwords, `.cookie` tokens, `config.json` files, and personal IPs/hostnames.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: NRG Rune Minter Version
+      placeholder: "e.g., v0.1.0 (run `nrg-rune-minter --version`)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating System / Environment
+      options:
+        - Linux (amd64)
+        - Linux (arm64 / Raspberry Pi / Umbrel / Start9)
+        - Windows 11 Ubuntu WSL
+        - Windows (native amd64 - unsupported)
+    validations:
+      required: true
+
+  - type: input
+    id: core_version
+    attributes:
+      label: Bitcoin Core Version
+      placeholder: "e.g., Bitcoin Core v29.1 / v30.0 (from `bitcoin-cli getnetworkinfo` subversion)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly, including expected vs. actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Dashboard / Terminal Error (Optional)
+      description: Paste only non-secret dashboard messages or sanitized error lines.
+      render: text
+
+  - type: input
+    id: txid
+    attributes:
+      label: Public Transaction ID (Optional)
+      placeholder: "Optional 64-char public mainnet txid if applicable"
