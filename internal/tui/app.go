@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
+	"github.com/NRGdigital/nrg-rune-minter/internal/config"
+	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
 	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
-	"github.com/NRGdigital/nrg-rune-minter/internal/config"
-	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
 )
 
 var (
@@ -47,16 +47,16 @@ type animTickMsg time.Time
 type engineEventMsg engine.Event
 
 type AppModel struct {
-	version   string
-	cfg       *config.Config
-	eng       *engine.Engine
-	ctx       context.Context
-	cancel    context.CancelFunc
+	version string
+	cfg     *config.Config
+	eng     *engine.Engine
+	ctx     context.Context
+	cancel  context.CancelFunc
 
-	spinner   spinner.Model
-	progBar   progress.Model
-	frame     int
-	width     int
+	spinner spinner.Model
+	progBar progress.Model
+	frame   int
+	width   int
 
 	state          engine.State
 	health         *bitcoin.NetworkHealth
@@ -72,10 +72,10 @@ type AppModel struct {
 	inFlightCount  int
 	totalFeeSats   int64
 
-	flashMessage   string
-	flashUntil     time.Time
-	logs           []string
-	reopenWizard   bool
+	flashMessage string
+	flashUntil   time.Time
+	logs         []string
+	reopenWizard bool
 }
 
 func NewApp(version string, cfg *config.Config, eng *engine.Engine, ctx context.Context, cancel context.CancelFunc) AppModel {
@@ -226,12 +226,12 @@ func (m AppModel) View() string {
 		if m.frame%2 == 0 {
 			b.WriteString(ConfirmFlashStyle.Render(m.flashMessage) + "\n")
 		} else {
-			b.WriteString(OrangeStyle.Render("  " + m.flashMessage) + "\n")
+			b.WriteString(OrangeStyle.Render("  "+m.flashMessage) + "\n")
 		}
 	}
 
 	// 3. Telemetry & Network Card
-	backendLine := m.cfg.Mode
+	backendLine := "Bitcoin Core RPC"
 	heightStr := "..."
 	feeStr := "..."
 	gateBadge := LabelStyle.Render("CHECKING")
@@ -331,7 +331,7 @@ func (m AppModel) renderActivityPanel() string {
 	case engine.StateError:
 		return CardStyle.Render(
 			RedStyle.Render("✖ BACKEND CONNECTION ISSUE — RETRYING AUTOMATICALLY") + "\n" +
-				LabelStyle.Render("Check the log below or press [W] to edit RPC/API settings."),
+				LabelStyle.Render("Check the log below or press [W] to edit Bitcoin Core RPC settings."),
 		)
 
 	default:

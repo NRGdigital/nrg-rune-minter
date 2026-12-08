@@ -13,16 +13,15 @@ import (
 
 const (
 	ModeRPC = "rpc"
-	ModeAPI = "api"
 
 	DonationAddress = "bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd"
 )
 
 // Config holds persistent operational settings for NRG Rune Minter.
 type Config struct {
-	Mode string `json:"mode"` // "rpc" (Bitcoin Core) or "api" (Standalone Esplora)
+	Mode string `json:"mode"` // Bitcoin Core RPC only; retained to validate older configs.
 
-	// Shared Minting Guardrails
+	// Minting Guardrails
 	WorkerAddress      string  `json:"worker_address"`
 	FeeSats            int64   `json:"fee_sats"`              // Default: 15 sats (0.120 sat/vB @ 125 vB)
 	MaxMempoolFeeSatVB float64 `json:"max_mempool_fee_satvb"` // Circuit breaker (default: 0.15 sat/vB)
@@ -31,23 +30,18 @@ type Config struct {
 	PollIntervalSec    int     `json:"poll_interval_sec"`     // Default: 30s
 	MaxGrindAttempts   int     `json:"max_grind_attempts"`    // Low-R nLockTime attempts (default: 4096)
 
-	// Mode 1: Sovereign Bitcoin Core JSON-RPC
+	// Bitcoin Core JSON-RPC
 	RPCURL        string `json:"rpc_url"`
 	RPCWallet     string `json:"rpc_wallet"`
 	RPCUser       string `json:"rpc_user"`
 	RPCPass       string `json:"rpc_pass"`
 	RPCCookiePath string `json:"rpc_cookie_path"`
 
-	// Mode 2: Standalone API + Local Hot Key
-	APIBaseURL string `json:"api_base_url"` // Default: https://mempool.space/api
-	PrivateWIF string `json:"private_wif"`  // Stored strictly with chmod 0600
-
-	// Privacy & Optional Notifications
-	UseTor          bool   `json:"use_tor"`
-	TorSOCKS5       string `json:"tor_socks5"` // Default: 127.0.0.1:9050
-	TelegramBotTok  string `json:"telegram_bot_token,omitempty"`
-	TelegramChatID  string `json:"telegram_chat_id,omitempty"`
-	TorForTelegram  bool   `json:"tor_for_telegram,omitempty"`
+	// Optional notifications. Node P2P privacy is configured in Bitcoin Core.
+	TorSOCKS5      string `json:"tor_socks5"` // Default: 127.0.0.1:9050
+	TelegramBotTok string `json:"telegram_bot_token,omitempty"`
+	TelegramChatID string `json:"telegram_chat_id,omitempty"`
+	TorForTelegram bool   `json:"tor_for_telegram,omitempty"`
 }
 
 // DefaultConfig returns safe production defaults matching the 125-vB / 15-sat thesis.
@@ -62,8 +56,6 @@ func DefaultConfig() *Config {
 		MaxGrindAttempts:   4096,
 		RPCURL:             "http://127.0.0.1:8332",
 		RPCWallet:          "runes_minter",
-		APIBaseURL:         "https://mempool.space/api",
-		UseTor:             true,
 		TorSOCKS5:          "127.0.0.1:9050",
 	}
 }
@@ -139,8 +131,8 @@ func (c *Config) MinEligibleWorkerSats() int64 {
 
 // Validate enforces protocol and capital safety bounds.
 func (c *Config) Validate() error {
-	if c.Mode != ModeRPC && c.Mode != ModeAPI {
-		return fmt.Errorf("invalid mode %q: must be %q or %q", c.Mode, ModeRPC, ModeAPI)
+	if c.Mode != ModeRPC {
+		return fmt.Errorf("mode %q is unavailable: this version supports Bitcoin Core RPC only; keep a backup of your old config before using --wizard to reconfigure", c.Mode)
 	}
 	if c.WorkerAddress == "" {
 		return errors.New("worker_address is required (must be a Native SegWit bc1q address)")
@@ -160,16 +152,8 @@ func (c *Config) Validate() error {
 	if c.PollIntervalSec < 5 {
 		c.PollIntervalSec = 15
 	}
-	if c.Mode == ModeRPC && c.RPCURL == "" {
-		return errors.New("rpc_url is required in rpc mode")
-	}
-	if c.Mode == ModeAPI {
-		if c.APIBaseURL == "" {
-			c.APIBaseURL = "https://mempool.space/api"
-		}
-		if c.PrivateWIF == "" {
-			return errors.New("private_wif is required in standalone api mode")
-		}
+	if c.RPCURL == "" {
+		return errors.New("rpc_url is required")
 	}
 	return nil
 }
