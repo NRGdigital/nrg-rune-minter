@@ -16,7 +16,7 @@ import (
 )
 
 func TestWizardSavesRPCConfigThroughEnterFlow(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(t.TempDir(), "settings.test")
 	m := NewWizard(path)
 	address, err := btcutil.NewAddressWitnessPubKeyHash(make([]byte, 20), &chaincfg.MainNetParams)
 	if err != nil {
@@ -45,7 +45,7 @@ func TestWizardSavesRPCConfigThroughEnterFlow(t *testing.T) {
 }
 
 func TestWizardRejectsInvalidAddressWithoutSaving(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(t.TempDir(), "settings.test")
 	m := NewWizard(path)
 	m.inputs[2].SetValue("not-an-address")
 	next, _ := m.submitFields()
@@ -59,7 +59,7 @@ func TestWizardRejectsInvalidAddressWithoutSaving(t *testing.T) {
 }
 
 func TestWizardEscapeCancelsWithoutSaving(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(t.TempDir(), "settings.test")
 	m := NewWizard(path)
 	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	m = next.(WizardModel)

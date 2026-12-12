@@ -45,6 +45,7 @@ type Event struct {
 	TotalConfirmed int
 	InFlightCount  int
 	TotalFeeSats   int64
+	WalletTotals   *bitcoin.WalletTotals
 }
 
 // Engine manages polling, circuit-breaking, and chaining 24-tx Runes waves safely.
@@ -53,12 +54,20 @@ type Engine struct {
 	backend bitcoin.Backend
 	events  chan Event
 
-	mu              sync.Mutex
-	paused          bool
-	inFlightByTip   map[string]int // unconfirmed tip txid -> mint count in that chain
-	totalConfirmed  int
-	totalFeeSats    int64
-	lastBlockHeight int64
+	mu                sync.Mutex
+	tickMu            sync.Mutex
+	feeSats           int64
+	maxMempoolFee     float64
+	walletTotals      *bitcoin.WalletTotals
+	historyAttempted  bool
+	historyValid      bool
+	historyHeight     int64
+	historyRetryAfter time.Time
+	paused            bool
+	inFlightByTip     map[string]int // unconfirmed tip txid -> mint count in that chain
+	totalConfirmed    int
+	totalFeeSats      int64
+	lastBlockHeight   int64
 }
 
 func New(cfg *config.Config, backend bitcoin.Backend) *Engine {
@@ -67,7 +76,31 @@ func New(cfg *config.Config, backend bitcoin.Backend) *Engine {
 		backend:       backend,
 		events:        make(chan Event, 128),
 		inFlightByTip: make(map[string]int),
+		feeSats:       cfg.FeeSats,
+		maxMempoolFee: cfg.MaxMempoolFeeSatVB,
 	}
+}
+
+// SetTargetFee changes future mint attempts without mutating shared configuration.
+func (e *Engine) SetTargetFee(fee int64, maxMempool float64) error {
+	if _, err := config.ValidateFee(fee); err != nil {
+		return err
+	}
+	c := *e.cfg
+	c.FeeSats, c.MaxMempoolFeeSatVB = fee, maxMempool
+	if err := c.Validate(); err != nil {
+		return err
+	}
+	e.mu.Lock()
+	e.feeSats, e.maxMempoolFee = fee, maxMempool
+	e.mu.Unlock()
+	return nil
+}
+
+func (e *Engine) targetFee() (int64, float64) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.feeSats, e.maxMempoolFee
 }
 
 func (e *Engine) Events() <-chan Event {
@@ -100,6 +133,10 @@ func (e *Engine) emit(ev Event) {
 	e.mu.Lock()
 	ev.TotalConfirmed = e.totalConfirmed
 	ev.TotalFeeSats = e.totalFeeSats
+	if e.walletTotals != nil {
+		totals := *e.walletTotals
+		ev.WalletTotals = &totals
+	}
 	inFlight := 0
 	for _, n := range e.inFlightByTip {
 		inFlight += n
@@ -139,10 +176,33 @@ func (e *Engine) TriggerCheck(ctx context.Context) {
 }
 
 func (e *Engine) tick(ctx context.Context) {
+	e.tickMu.Lock()
+	defer e.tickMu.Unlock()
 	health, err := e.backend.Health(ctx)
 	if err != nil {
 		e.emit(Event{Kind: "error", State: StateError, Message: fmt.Sprintf("Health check failed: %v", err)})
 		return
+	}
+
+	if history, ok := e.backend.(interface {
+		WalletMintTotals(context.Context) (bitcoin.WalletTotals, error)
+	}); ok && (!e.historyAttempted || health.BlockHeight != e.historyHeight || (!e.historyValid && !time.Now().Before(e.historyRetryAfter))) {
+		e.historyAttempted = true
+		e.historyHeight = health.BlockHeight
+		totals, historyErr := history.WalletMintTotals(ctx)
+		if historyErr != nil {
+			e.historyValid = false
+			e.historyRetryAfter = time.Now().Add(2 * time.Minute)
+			e.mu.Lock()
+			e.walletTotals = nil
+			e.mu.Unlock()
+			e.emit(Event{Kind: "error", Message: fmt.Sprintf("Wallet history refresh failed: %v", historyErr)})
+		} else {
+			e.historyValid = true
+			e.mu.Lock()
+			e.walletTotals = &totals
+			e.mu.Unlock()
+		}
 	}
 
 	utxos, err := e.backend.ListWorkerUTXOs(ctx, e.cfg.WorkerAddress)
@@ -197,17 +257,18 @@ func (e *Engine) tick(ctx context.Context) {
 	}
 
 	// Circuit breaker: pause automatically when organic fees exceed configured threshold
-	if health.MempoolMinSatV > e.cfg.MaxMempoolFeeSatVB {
+	fee, maxMempool := e.targetFee()
+	if health.MempoolMinSatV > maxMempool {
 		e.emit(Event{
 			Kind:    "state",
 			State:   StateFeePaused,
-			Message: fmt.Sprintf("Fee circuit breaker active: floor %.3f > max %.3f sat/vB", health.MempoolMinSatV, e.cfg.MaxMempoolFeeSatVB),
+			Message: fmt.Sprintf("Fee circuit breaker active: floor %.3f > max %.3f sat/vB", health.MempoolMinSatV, maxMempool),
 		})
 		return
 	}
 
 	// Find confirmed worker UTXOs above dust/reserve threshold
-	minEligible := e.cfg.MinEligibleWorkerSats()
+	minEligible := e.cfg.MinReserveSats + fee
 	var ready []bitcoin.WorkerUTXO
 	hasUnconfirmed := false
 	for _, u := range utxos {
@@ -238,7 +299,7 @@ func (e *Engine) tick(ctx context.Context) {
 		if ctx.Err() != nil || e.IsPaused() {
 			return
 		}
-		e.fireWorkerBatch(ctx, worker)
+		e.fireWorkerBatch(ctx, worker, health.MempoolMinSatV)
 	}
 
 	// Refresh UTXOs after broadcasting
@@ -249,8 +310,9 @@ func (e *Engine) tick(ctx context.Context) {
 	}
 }
 
-func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO) {
-	maxByBalance := int((worker.AmountSats - e.cfg.MinReserveSats) / e.cfg.FeeSats)
+func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO, mempoolFloor float64) {
+	fee, _ := e.targetFee()
+	maxByBalance := int((worker.AmountSats - e.cfg.MinReserveSats) / fee)
 	targetCount := e.cfg.BatchDepth
 	if maxByBalance < targetCount {
 		targetCount = maxByBalance
@@ -270,7 +332,7 @@ func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO)
 		ActiveWorkerID: shortID,
 		BatchDone:      0,
 		BatchTotal:     targetCount,
-		Message:        fmt.Sprintf("Worker %s... confirmed (%d sats) -> starting %d-tx batch @ %d sats/mint", shortID, worker.AmountSats, targetCount, e.cfg.FeeSats),
+		Message:        fmt.Sprintf("Worker %s... confirmed (%d sats) -> starting %d-tx batch @ %d sats/mint", shortID, worker.AmountSats, targetCount, fee),
 	})
 
 	curTxID := worker.TxID
@@ -279,11 +341,20 @@ func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO)
 	broadcasted := 0
 
 	for i := 1; i <= targetCount; i++ {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || e.IsPaused() {
+			break
+		}
+		var limit float64
+		fee, limit = e.targetFee()
+		if mempoolFloor > limit {
+			e.emit(Event{Kind: "state", State: StateFeePaused, Message: "Fee circuit breaker changed during batch"})
+			break
+		}
+		if curSats < e.cfg.MinReserveSats+fee {
 			break
 		}
 		built, err := e.backend.BuildAndSignMint(
-			ctx, curTxID, curVout, curSats, e.cfg.FeeSats, e.cfg.WorkerAddress, e.cfg.MaxGrindAttempts,
+			ctx, curTxID, curVout, curSats, fee, e.cfg.WorkerAddress, e.cfg.MaxGrindAttempts,
 		)
 		if err != nil {
 			e.emit(Event{Kind: "error", Message: fmt.Sprintf("Sign/grind stopped at %d/%d: %v", i, targetCount, err)})
@@ -303,6 +374,10 @@ func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO)
 
 		e.mu.Lock()
 		e.totalFeeSats += built.FeeSats
+		if e.walletTotals != nil {
+			e.walletTotals.InFlight++
+			e.walletTotals.FeeSats += built.FeeSats
+		}
 		e.mu.Unlock()
 
 		e.emit(Event{

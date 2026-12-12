@@ -17,6 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.1.1] - 2026-12-12
+
+### Added
+- Wallet-lifetime confirmed and in-flight mint totals and fees from paginated, deduplicated Bitcoin Core wallet history, displayed separately from session statistics.
+- Target fees in sats or sat/vB, `--fee-sats` / `--target-sat-vb` overrides, and a live `[F]` editor with warnings, confirmation above 125 sats, and a 10,000-sat hard cap. Live changes last for the current session and apply to the next mint attempt.
+- A terminal session hint for tmux, screen, and plain shells, plus `--start-paused` for inspecting the dashboard before minting.
+
+---
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

@@ -90,7 +90,13 @@ For the full beginner walkthrough, see [`docs/TESTING.md`](docs/TESTING.md) or u
 | `FEE CIRCUIT BREAKER` | Mempool floor `> 0.15 sat/vB`; auto-resumes when fees drop |
 | `RESERVE FLOOR` | Remaining output `< 615 sats` (`>= 600-sat` reserve protected) |
 
-Hotkeys: **`P`** Pause/Resume · **`T`** Refresh Now · **`W`** Setup Wizard · **`Q`** Safe Quit (in-flight txs remain in mempool).
+Hotkeys: **`P`** Pause/Resume · **`T`** Refresh Now · **`F`** Change target fee and max mempool rate · **`W`** Setup Wizard · **`Q`** Safe Quit (in-flight txs remain in mempool).
+
+The target fee accepts whole sats per mint (`15` or `15 sats`) or a rate (`0.12 sat/vB`), rounded up using 125 vB. Use `--fee-sats 15` or `--target-sat-vb 0.12` for a session override. The `[F]` editor changes the current session without rewriting saved settings; an already signing or broadcasting transaction may use the previous fee. Fees above 125 sats require confirmation, targets above the max mempool setting produce a warning, and fees cannot exceed 10,000 sats per mint. Eligibility and runway use the active fee and configured reserve.
+
+Use `--start-paused` to inspect the dashboard before enabling minting with `[P]`.
+
+Wallet Totals scan the Core wallet's outgoing, non-conflicted transactions for the exact UNCOMMON•GOODS Runestone at startup and on block-height changes; failed scans retry after two minutes. Newly broadcast local mints update the totals immediately, while transactions created elsewhere appear on the next successful scan. Totals include confirmed and in-flight mints and their fees and are distinct from counts accumulated during the current session. The bottom hint shows how to detach and reconnect when using tmux or screen.
 
 ---
 

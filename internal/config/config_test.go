@@ -12,7 +12,7 @@ import (
 )
 
 func TestLoadRejectsLegacyAPIConfigWithoutRewriting(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(t.TempDir(), "settings.test")
 	original := []byte(`{"mode":"api","private_wif":"fixture-only","worker_address":"bc1qfixture"}`)
 	if err := os.WriteFile(path, original, 0o600); err != nil {
 		t.Fatal(err)
@@ -30,7 +30,7 @@ func TestLoadRejectsLegacyAPIConfigWithoutRewriting(t *testing.T) {
 }
 
 func TestRPCConfigRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "config.json")
+	path := filepath.Join(t.TempDir(), "settings.test")
 	cfg := DefaultConfig()
 	cfg.WorkerAddress = "bc1qfixture"
 	cfg.RPCCookiePath = "/node/.cookie"

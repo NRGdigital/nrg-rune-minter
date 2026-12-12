@@ -14,6 +14,7 @@ import (
 	"github.com/NRGdigital/nrg-rune-minter/internal/engine"
 	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/spinner"
+	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -53,10 +54,18 @@ type AppModel struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 
-	spinner spinner.Model
-	progBar progress.Model
-	frame   int
-	width   int
+	spinner      spinner.Model
+	progBar      progress.Model
+	frame        int
+	width        int
+	height       int
+	sessionHint  string
+	feeEditing   bool
+	feeInputs    [2]textinput.Model
+	feeFocus     int
+	feeMessage   string
+	feeConfirm   bool
+	walletTotals *bitcoin.WalletTotals
 
 	state          engine.State
 	health         *bitcoin.NetworkHealth
@@ -90,16 +99,17 @@ func NewApp(version string, cfg *config.Config, eng *engine.Engine, ctx context.
 	pb.Width = 42
 
 	return AppModel{
-		version: version,
-		cfg:     cfg,
-		eng:     eng,
-		ctx:     ctx,
-		cancel:  cancel,
-		spinner: sp,
-		progBar: pb,
-		width:   96,
-		state:   engine.StateInitializing,
-		logs:    []string{"NRG Rune Minter booted. Target: UNCOMMON•GOODS (1:0) @ 125 vB."},
+		version:     version,
+		cfg:         func() *config.Config { copy := *cfg; return &copy }(),
+		eng:         eng,
+		ctx:         ctx,
+		cancel:      cancel,
+		spinner:     sp,
+		progBar:     pb,
+		width:       96,
+		sessionHint: detectSessionHint(),
+		state:       engine.StateInitializing,
+		logs:        []string{"NRG Rune Minter booted. Target: UNCOMMON•GOODS (1:0) @ 125 vB."},
 	}
 }
 
@@ -143,12 +153,16 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
+		m.height = msg.Height
 		if m.width > 54 {
 			m.progBar.Width = min(56, m.width-38)
 		}
 		return m, nil
 
 	case tea.KeyMsg:
+		if m.feeEditing {
+			return m.updateFeeModal(msg)
+		}
 		switch strings.ToLower(msg.String()) {
 		case "q", "ctrl+c":
 			m.cancel()
@@ -164,6 +178,12 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.reopenWizard = true
 			m.cancel()
 			return m, tea.Quit
+		case "f":
+			m.feeEditing = true
+			m.feeInputs[0] = makeInput("sats or sat/vB", fmt.Sprintf("%d sats", m.cfg.FeeSats), false)
+			m.feeInputs[1] = makeInput("Max Mempool sat/vB", fmt.Sprintf("%g", m.cfg.MaxMempoolFeeSatVB), false)
+			m.feeFocus, m.feeMessage, m.feeConfirm = 0, "", false
+			return m, m.feeInputs[0].Focus()
 		}
 
 	case animTickMsg:
@@ -189,6 +209,7 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.totalConfirmed = ev.TotalConfirmed
 		m.inFlightCount = ev.InFlightCount
 		m.totalFeeSats = ev.TotalFeeSats
+		m.walletTotals = ev.WalletTotals
 
 		switch ev.Kind {
 		case "progress":
@@ -214,6 +235,9 @@ func (m AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m AppModel) View() string {
+	if m.feeEditing {
+		return m.feeModalView()
+	}
 	var b strings.Builder
 
 	// 1. Header Banner
@@ -279,9 +303,10 @@ func (m AppModel) View() string {
 	b.WriteString(CardStyle.Render(strings.Join(logLines, "\n")) + "\n")
 
 	// 7. Hotkeys & Donation Footer
-	b.WriteString(FooterStyle.Render("[P] Pause/Resume   [T] Refresh Now   [W] Re-run Setup Wizard   [Q] Safe Quit") + "\n")
+	b.WriteString(FooterStyle.Render("[P] Pause/Resume   [T] Refresh Now   [F] Target Fee   [W] Setup   [Q] Quit") + "\n")
 	b.WriteString(FooterStyle.Render("Apache-2.0 Open Source  •  Donate BTC or Runes: ") + OrangeStyle.Render(config.DonationAddress) + "\n")
-	return b.String()
+	b.WriteString(renderSessionHint(m.sessionHint, m.width, m.height))
+	return fitDashboard(b.String(), m.width, m.height)
 }
 
 func (m AppModel) renderActivityPanel() string {
@@ -306,7 +331,7 @@ func (m AppModel) renderActivityPanel() string {
 			line2 = fmt.Sprintf("%s Waiting for next block confirmation (24-tx ancestor cap respected; polling every %ds)", radar, m.cfg.PollIntervalSec)
 		} else {
 			line1 = fmt.Sprintf("%s STANDBY — SCANNING FOR CONFIRMED WORKER UTXOs  %s", m.spinner.View(), radar)
-			line2 = LabelStyle.Render(fmt.Sprintf("Polling every %ds  |  Target fee: %d sats (0.120 sat/vB @ 125 vB)", m.cfg.PollIntervalSec, m.cfg.FeeSats))
+			line2 = LabelStyle.Render(fmt.Sprintf("Polling every %ds  |  Target fee: %d sats (%.3f sat/vB @ 125 vB)", m.cfg.PollIntervalSec, m.cfg.FeeSats, float64(m.cfg.FeeSats)/125))
 		}
 		return CardStyle.Render(line1 + "\n" + line2)
 
@@ -346,11 +371,17 @@ func (m AppModel) renderWorkersPanel() string {
 
 	rows = append(rows, fmt.Sprintf(
 		"%s   %s %s   %s %s   %s %s",
-		TitleStyle.Render("Worker UTXOs"),
+		TitleStyle.Render("Session"),
 		LabelStyle.Render("Confirmed:"), GreenStyle.Render(fmt.Sprintf("%d ⧉", m.totalConfirmed)),
 		LabelStyle.Render("In-Flight:"), OrangeStyle.Render(fmt.Sprintf("%d ⧉", m.inFlightCount)),
 		LabelStyle.Render("Session Fees:"), ValueStyle.Render(fmt.Sprintf("%d sats", m.totalFeeSats)),
 	))
+	if m.walletTotals == nil {
+		rows = append(rows, LabelStyle.Render("Wallet Totals: loading or unavailable"))
+	} else {
+		rows = append(rows, fmt.Sprintf("Wallet Totals  Confirmed: %d  In-Flight: %d  Total Fees: %d sats", m.walletTotals.Confirmed, m.walletTotals.InFlight, m.walletTotals.FeeSats))
+	}
+	rows = append(rows, TitleStyle.Render("Worker UTXOs"))
 
 	if len(m.workers) == 0 {
 		rows = append(rows, LabelStyle.Render("  No UTXOs detected yet on worker address."))

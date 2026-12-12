@@ -97,7 +97,7 @@ jobs:
             ## NRG Rune Minter ${{ github.ref_name }}
             **Apache-2.0 Open-Source Release by NRG Digital (`nrg.monster`)**
 
-            > **Scope (`v0.1.0`):** Connects directly to your synced **Bitcoin Core** node over JSON-RPC (`Mode 1`). Signing keys stay inside `bitcoind`.
+            > **Scope (`v0.1.x`):** Connects directly to your synced **Bitcoin Core** node over JSON-RPC (`Mode 1`). Signing keys stay inside `bitcoind`.
 
             ### Recommended Install (Linux / Windows WSL)
             ```bash

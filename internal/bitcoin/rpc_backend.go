@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -22,9 +23,11 @@ import (
 
 // RPCBackend communicates directly with a Bitcoin Core node over JSON-RPC.
 type RPCBackend struct {
-	cfg    *config.Config
-	client *http.Client
-	reqID  atomic.Uint64
+	cfg       *config.Config
+	client    *http.Client
+	reqID     atomic.Uint64
+	historyMu sync.Mutex
+	history   map[string]verifiedMint
 }
 
 func NewRPCBackend(cfg *config.Config) *RPCBackend {
