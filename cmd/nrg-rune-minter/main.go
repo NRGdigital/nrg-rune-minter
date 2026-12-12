@@ -6,8 +6,10 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -21,6 +23,34 @@ import (
 // Version is injected at build time via -ldflags.
 var Version = "v0.1.0-dev"
 
+var errFeeCancelled = errors.New("fee change cancelled")
+
+func applyFeeOverride(cfg *config.Config, feeSats, targetRate string, input io.Reader, output io.Writer) error {
+	if feeSats != "" && targetRate != "" {
+		return errors.New("use only one of --fee-sats and --target-sat-vb")
+	}
+	if feeSats == "" && targetRate == "" {
+		return nil
+	}
+	value := feeSats
+	if targetRate != "" {
+		value = targetRate + " sat/vB"
+	}
+	fee, err := config.ParseTargetFee(value)
+	if err != nil {
+		return fmt.Errorf("invalid target fee: %w", err)
+	}
+	if fee > config.ConfirmFeeSats || float64(fee)/config.MintVBytes > cfg.MaxMempoolFeeSatVB {
+		_, _ = fmt.Fprintf(output, "Warning: target %d sats/mint (%.3f sat/vB), max mempool %.3f sat/vB. Type yes to continue: ", fee, float64(fee)/config.MintVBytes, cfg.MaxMempoolFeeSatVB)
+		answer, _ := bufio.NewReader(input).ReadString('\n')
+		if strings.TrimSpace(strings.ToLower(answer)) != "yes" {
+			return errFeeCancelled
+		}
+	}
+	cfg.FeeSats = fee
+	return nil
+}
+
 func main() {
 	defaultPath, err := config.DefaultPath()
 	if err != nil {
@@ -33,6 +63,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print version and exit")
 	feeSats := flag.String("fee-sats", "", "Override target fee in sats/mint")
 	targetRate := flag.String("target-sat-vb", "", "Override target fee in sat/vB")
+	startPaused := flag.Bool("start-paused", false, "Start monitoring with minting paused")
 	flag.Parse()
 	if *feeSats != "" && *targetRate != "" {
 		fmt.Fprintln(os.Stderr, "Use only one of --fee-sats and --target-sat-vb")
@@ -71,31 +102,21 @@ func main() {
 			}
 		}
 
-		if *feeSats != "" || *targetRate != "" {
-			input := *feeSats
-			if *targetRate != "" {
-				input = *targetRate + " sat/vB"
+		if err := applyFeeOverride(cfg, *feeSats, *targetRate, os.Stdin, os.Stderr); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			if errors.Is(err, errFeeCancelled) {
+				return
 			}
-			fee, err := config.ParseTargetFee(input)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "Invalid target fee: %v\n", err)
-				os.Exit(1)
-			}
-			if fee > config.ConfirmFeeSats || float64(fee)/config.MintVBytes > cfg.MaxMempoolFeeSatVB {
-				fmt.Fprintf(os.Stderr, "Warning: target %d sats/mint (%.3f sat/vB), max mempool %.3f sat/vB. Type yes to continue: ", fee, float64(fee)/config.MintVBytes, cfg.MaxMempoolFeeSatVB)
-				answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-				if strings.TrimSpace(strings.ToLower(answer)) != "yes" {
-					fmt.Fprintln(os.Stderr, "Fee change cancelled.")
-					return
-				}
-			}
-			cfg.FeeSats = fee
+			os.Exit(1)
 		}
 
 		backend := bitcoin.NewRPCBackend(cfg)
 
 		ctx, cancel := context.WithCancel(context.Background())
 		eng := engine.New(cfg, backend)
+		if *startPaused {
+			eng.TogglePause()
+		}
 		go eng.Run(ctx)
 
 		app := tui.NewApp(Version, cfg, eng, ctx, cancel)

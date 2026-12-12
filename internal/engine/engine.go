@@ -54,16 +54,20 @@ type Engine struct {
 	backend bitcoin.Backend
 	events  chan Event
 
-	mu              sync.Mutex
-	tickMu          sync.Mutex
-	feeSats         int64
-	maxMempoolFee   float64
-	walletTotals    *bitcoin.WalletTotals
-	paused          bool
-	inFlightByTip   map[string]int // unconfirmed tip txid -> mint count in that chain
-	totalConfirmed  int
-	totalFeeSats    int64
-	lastBlockHeight int64
+	mu                sync.Mutex
+	tickMu            sync.Mutex
+	feeSats           int64
+	maxMempoolFee     float64
+	walletTotals      *bitcoin.WalletTotals
+	historyAttempted  bool
+	historyValid      bool
+	historyHeight     int64
+	historyRetryAfter time.Time
+	paused            bool
+	inFlightByTip     map[string]int // unconfirmed tip txid -> mint count in that chain
+	totalConfirmed    int
+	totalFeeSats      int64
+	lastBlockHeight   int64
 }
 
 func New(cfg *config.Config, backend bitcoin.Backend) *Engine {
@@ -182,14 +186,19 @@ func (e *Engine) tick(ctx context.Context) {
 
 	if history, ok := e.backend.(interface {
 		WalletMintTotals(context.Context) (bitcoin.WalletTotals, error)
-	}); ok {
+	}); ok && (!e.historyAttempted || health.BlockHeight != e.historyHeight || (!e.historyValid && !time.Now().Before(e.historyRetryAfter))) {
+		e.historyAttempted = true
+		e.historyHeight = health.BlockHeight
 		totals, historyErr := history.WalletMintTotals(ctx)
 		if historyErr != nil {
+			e.historyValid = false
+			e.historyRetryAfter = time.Now().Add(2 * time.Minute)
 			e.mu.Lock()
 			e.walletTotals = nil
 			e.mu.Unlock()
 			e.emit(Event{Kind: "error", Message: fmt.Sprintf("Wallet history refresh failed: %v", historyErr)})
 		} else {
+			e.historyValid = true
 			e.mu.Lock()
 			e.walletTotals = &totals
 			e.mu.Unlock()
@@ -365,6 +374,10 @@ func (e *Engine) fireWorkerBatch(ctx context.Context, worker bitcoin.WorkerUTXO,
 
 		e.mu.Lock()
 		e.totalFeeSats += built.FeeSats
+		if e.walletTotals != nil {
+			e.walletTotals.InFlight++
+			e.walletTotals.FeeSats += built.FeeSats
+		}
 		e.mu.Unlock()
 
 		e.emit(Event{

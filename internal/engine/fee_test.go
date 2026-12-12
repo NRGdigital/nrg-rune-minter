@@ -26,3 +26,14 @@ func TestLiveFeeChangesEligibilityAndRunway(t *testing.T) {
 		t.Fatal("expected hard cap")
 	}
 }
+
+func TestStartPausedPreventsFirstTickBroadcast(t *testing.T) {
+	cfg := newTestConfig()
+	fb := &fakeBackend{health: &bitcoin.NetworkHealth{BlockHeight: 1, MempoolMinSatV: 0.1}, utxos: []bitcoin.WorkerUTXO{{TxID: fmt.Sprintf("%064x", 1), AmountSats: 1000, Confirmations: 1}}}
+	e := New(cfg, fb)
+	e.TogglePause()
+	e.tick(context.Background())
+	if len(fb.getBroadcasts()) != 0 {
+		t.Fatal("paused engine broadcast on initial tick")
+	}
+}
