@@ -102,7 +102,7 @@ if ! printf '%s\n' "$PATH" | tr ':' '\n' | grep -qx "$INSTALL_DIR"; then
 fi
 
 echo ""
-echo "Mode 1 (v0.1.0) requires a synced Bitcoin Core mainnet node with wallet RPC enabled."
+echo "Mode 1 (v0.1.x) requires a synced Bitcoin Core mainnet node with wallet RPC enabled."
 echo "Configure any P2P Tor privacy in Bitcoin Core itself."
 echo ""
 echo "Run the interactive setup wizard & animated dashboard:"

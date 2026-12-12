@@ -17,7 +17,7 @@ Every phase, release, MCP server, and agent skill must preserve these invariants
 | :--- | :--- |
 | **Target Rune** | Bitcoin `UNCOMMON•GOODS` (`1:0`) self-minting |
 | **Runestone** | Exact 7-byte `OP_RETURN` scriptPubKey: `6a5d0414011400` (`0x6a 0x5d 0x04 0x14 0x01 0x14 0x00`) |
-| **Low-R Grinding** | `nLockTime` grinding to `<= 500 WU` (`125 vB`) at `15 sats` flat fee (`0.120 sat/vB`) |
+| **Low-R Grinding** | `nLockTime` grinding to `<= 500 WU` (`125 vB`) with a default `15 sats` flat fee (`0.120 sat/vB`) and bounded operator-configurable target fee |
 | **UTXO Hygiene** | Self-recycling `vout 0` chaining; max `24-tx` ancestor cap per confirmed worker UTXO |
 | **Dust & Reserve Floor** | `600-sat` worker reserve floor (`546-sat` Bitcoin Core dust protection) |
 | **Fee Circuit Breaker** | Automatic pause when mempool floor exceeds `0.15 sat/vB` (`max_mempool_fee_satvb`) |
@@ -60,7 +60,7 @@ NRGdigital/nrg-rune-minter (Apache-2.0)         NRGdigital/nrg-plugins (Marketpl
 
 ### Phase 1 — Core Binary Freeze & `v0.1.0` Public Launch
 - **Target Date:** Friday, December 11, 2026
-- **Scope (`v0.1.0`):** **Bitcoin Core RPC-only (Mode 1)** — private keys and signing remain strictly inside `bitcoind`. Standalone API Mode 2 is intentionally deferred out of `v0.1.0` into `v0.2.0` (or an optional `v0.1.1` fast-follow) so the initial public release carries zero local hot-key surface.
+- **Scope (`v0.1.0`):** **Bitcoin Core RPC-only (Mode 1)** — private keys and signing remain strictly inside `bitcoind`. Standalone API Mode 2 is deferred to `v0.2.0` so the `v0.1.x` releases carry zero local hot-key surface.
 - **Deliverables:**
   1. Finalize the Core RPC-only Go cleanup and `internal/engine` unit tests (circuit breaker, `600-sat` reserve floor, `24-tx` ancestor cap, pause/resume) in a dedicated pre-tag Go PR.
   2. Complete the live mainnet verification checklist on `voodoo` (Mode 1 Sovereign Core RPC: stop `runes-minter.service`, verify `TOR ON | LEAKED IPs: 0`, 6 worker UTXOs, `testmempoolaccept`, and clean `125 vB` / `15-sat` broadcast).
@@ -70,10 +70,17 @@ NRGdigital/nrg-rune-minter (Apache-2.0)         NRGdigital/nrg-plugins (Marketpl
 
 ---
 
+### Patch Release — `v0.1.1` Bitcoin Core TUI Improvements
+- Wallet-lifetime confirmed and in-flight mint totals with cached, Runestone-verified Core wallet history and separate session counters.
+- Live target-fee input in sats or sat/vB, CLI overrides, safety warnings and caps, and dynamic eligibility and runway.
+- Compact tmux, screen, or plain-shell detach and reopen guidance; `--start-paused` supports safe inspection.
+- Future `v0.2.0` MCP `get_status` must report the same wallet and fee values as the TUI.
+
+---
+
 ### Phase 2 — Mode 2 Standalone API, Local `stdio` MCP Server & Dual Antigravity/Codex Plugin
-- **Target Version:** `v0.2.0` (with Mode 2 optionally fast-followed in `v0.1.1`)
+- **Target Version:** `v0.2.0`
 - **Scope:**
-  - Wallet-lifetime mint totals from Core history, live target-fee controls and terminal detach/reopen guidance. The planned MCP `get_status` must report the same wallet and fee values as the TUI.
   1. **Mode 2 (Standalone API + Tor + `/v1/fees/precise`):**
      - Restore `internal/bitcoin/api_backend.go` with Tor SOCKS5 (`127.0.0.1:9050`) support and local-only TUI/human WIF management.
      - Query `/v1/fees/precise` first (with `/v1/fees/recommended` and `/fee-estimates` fallbacks) and enforce an `httptest` unit test confirming sub-sat `minimumFee` values down to `0.1 sat/vB` do not round up to `1 sat/vB` and falsely trip the `0.15 sat/vB` circuit breaker.

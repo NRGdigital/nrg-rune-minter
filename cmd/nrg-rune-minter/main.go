@@ -21,7 +21,7 @@ import (
 )
 
 // Version is injected at build time via -ldflags.
-var Version = "v0.1.0-dev"
+var Version = "v0.1.1-dev"
 
 var errFeeCancelled = errors.New("fee change cancelled")
 
