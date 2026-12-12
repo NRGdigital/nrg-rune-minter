@@ -11,7 +11,7 @@ Built in pure Go + [Bubble Tea](https://github.com/charmbracelet/bubbletea) by *
 
 > **`v0.1.0` Scope (Bitcoin Core RPC Only):** `v0.1.0` connects directly to your synced **Bitcoin Core** mainnet node over local JSON-RPC (`Mode 1`). Signing keys stay strictly inside `bitcoind`. Standalone API mode (`Mode 2`), the local `stdio` MCP server (`nrg-rune-minter mcp`), and the dual Antigravity / Codex plugin are scheduled in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-<!-- Screenshot placeholder: add docs/assets/tui-dashboard.png prior to v0.1.0 tag -->
+![Live pre-release terminal dashboard connected to Bitcoin Core over Tor, showing the reported zero leaked IPs and six worker outputs](docs/assets/tui-dashboard.png)
 
 ---
 
@@ -65,9 +65,13 @@ make build
 nrg-rune-minter --config ~/.nrg-rune-minter/core-test.json
 ```
 
-Enter your local RPC URL (`http://127.0.0.1:8332`), wallet name (`runes_minter`), `bc1q` worker address, and `.cookie` path (leaving RPC username/password blank). Keep the address unfunded until the dashboard shows your node's block height and `AWAITING WORKER FUNDING` with zero connection errors.
+Enter your local RPC URL (`http://127.0.0.1:8332`), wallet name (`runes_minter`), and `bc1q` worker address. For cookie authentication, enter the absolute `.cookie` path and leave the username and password blank. For username/password authentication, enter both values and leave the cookie path blank. Keep the address unfunded until the dashboard shows the mainnet tip without connection errors.
 
 For the full beginner walkthrough, see [`docs/TESTING.md`](docs/TESTING.md) or use the AI-guided prompts in [`docs/AGENT-PROMPTS.md`](docs/AGENT-PROMPTS.md).
+
+### HTTP 401 / RPC Authentication
+
+`Health check failed: rpc getblockchaininfo HTTP 401:` means the minter reached the RPC endpoint, typically `127.0.0.1:8332`, and it rejected the credentials. Press **`W`** to reopen setup. Choose either username and password with an empty cookie path, or an absolute cookie path with both credential fields blank. A populated cookie path takes precedence. For Docker `.env` and host configuration lookups, follow the [human-only local steps](docs/TESTING.md#troubleshoot-http-401-rpc-authentication). Never paste RPC passwords or command output into an AI chat.
 
 ---
 

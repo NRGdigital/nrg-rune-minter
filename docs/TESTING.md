@@ -83,18 +83,45 @@ nrg-rune-minter --config ~/.nrg-rune-minter/core-test.json
 
 There is no mode-selection screen in `v0.1.0`. Use `Tab` / `↑` / `↓` / `Enter` to move through the fields:
 
+![Bitcoin Core setup wizard with a local RPC endpoint and empty credential fields](assets/tui-setup-wizard.png)
+
 | Field | Recommended Value |
 | :--- | :--- |
 | **Bitcoin Core RPC URL** | `http://127.0.0.1:8332` (when Core is in the same Linux/WSL environment) |
 | **Bitcoin Core Wallet** | `runes_minter` (or your dedicated wallet's exact name) |
 | **Worker bc1q Address** | The `bc1q...` address generated in Step 2 |
-| **RPC Username** | Leave blank when using `.cookie` authentication |
-| **RPC Password** | Leave blank when using `.cookie` authentication |
-| **RPC .cookie Path** | Full path to Core's `.cookie` (typically `/home/<user>/.bitcoin/.cookie`) |
+| **RPC Username** | Enter the RPC username for password authentication. Leave blank for cookie authentication. |
+| **RPC Password** | Enter the RPC password for password authentication. Leave blank for cookie authentication. |
+| **RPC .cookie Path** | Enter an absolute path such as `/home/<user>/.bitcoin/.cookie` for cookie authentication. Leave blank for username/password authentication. |
 | **Flat Fee (sats/mint)** | Leave `15` (`0.120 sat/vB` at `125 vB`) |
 | **Max Mempool sat/vB** | Leave `0.15` (circuit breaker) |
 
-> **Tip:** Bitcoin Core regenerates `.cookie` on every restart—always provide the **file path**, never paste its contents. Press `Enter` on the last field to save (`chmod 0600`) and launch the dashboard.
+> **Tip:** When cookie authentication is active, Bitcoin Core generates a fresh cookie on startup. Enter the file path in the wizard and keep the file contents private. Press `Enter` on the last field to save and launch the dashboard.
+
+### Troubleshoot HTTP 401 / RPC Authentication
+
+`Health check failed: rpc getblockchaininfo HTTP 401:` means the minter reached the configured endpoint (here, Bitcoin Core at `127.0.0.1:8332`) and authentication was rejected. Confirm that this address points to the intended node. In Docker or WSL, `127.0.0.1` is local to the environment where the minter runs.
+
+![Terminal dashboard showing HTTP 401 in the getblockchaininfo health check](assets/tui-http-401.png)
+
+1. **Human-only local terminal commands.** Run the applicable lookup yourself in a private terminal. These commands can display sensitive values. Keep the output in your terminal and never paste RPC passwords, cookie contents, or lookup output into an AI chat, issue, or screenshot.
+
+   Docker or `.env`-backed setup (adjust the path to the file your node actually uses):
+
+   ```bash
+   grep -E '^RPC_(USER|PASSWORD)=' ~/runes-minter/.env
+   ```
+
+   Standard host install (adjust the path if Core uses a custom configuration file):
+
+   ```bash
+   grep -iE '^rpc(user|password|auth)=' ~/.bitcoin/bitcoin.conf
+   ```
+
+   An `rpcauth` line contains a username and salted hash. Get the matching plaintext password from your own credential store.
+2. **Username/password.** Press **`W`**. Enter **RPC Username** and **RPC Password** in the wizard and clear **RPC .cookie Path** completely. Any value in the cookie path takes precedence over the username and password.
+3. **Cookie authentication.** Press **`W`**, clear the username and password, and enter the absolute path to the node's current cookie, such as `/home/<user>/.bitcoin/.cookie`. The wizard needs the full path and does not expand `~`. Confirm the minter's user can read the file in its own environment. Bitcoin Core skips cookie generation when `rpcpassword` is set or cookie generation is disabled. A separate `rpcauth` credential can coexist with cookie authentication when no `rpcpassword` is set. See [Bitcoin Core's RPC authentication implementation](https://github.com/bitcoin/bitcoin/blob/v29.1/src/httprpc.cpp#L269-L303).
+4. Save the wizard, then press **`T`** to refresh or wait for the next poll. A successful check shows the mainnet tip and mempool floor without a new 401. Keep the test wallet unfunded during troubleshooting.
 
 ---
 
@@ -108,6 +135,10 @@ Allow 1–2 minutes for the first poll cycle and confirm:
 5. Press **`Q`** to quit, then relaunch with the exact same command to verify persistence.
 
 > Note: An empty-wallet check verifies RPC connectivity and configuration persistence only; it does not test signing or broadcasting.
+
+![Live pre-release dashboard showing a Bitcoin Core mainnet tip, an open fee gate, the Tor privacy indicator, and six worker outputs](assets/tui-dashboard.png)
+
+The live dashboard above illustrates a successful connection in an existing worker wallet. An unfunded test address will have an empty worker table.
 
 ---
 
