@@ -147,6 +147,7 @@ nrg-rune-minter mcp [--config ~/.nrg-rune-minter/config.json]
 
 #### 3. `get_status`
 All credential fields (`rpc_user`, `rpc_pass`, `rpc_cookie_path` contents, `private_wif`, `telegram_bot_token`) are stripped before serialization.
+The MCP server is planned, not yet implemented. Its wallet totals must match the TUI's deduplicated, non-conflicted outgoing Runestone transactions; return null when the latest backfill is unavailable. Session counts and fees are separate. The active target fee is session-scoped and the effective target rate is `target_fee_sats / 125` sat/vB.
 ```json
 {
   "name": "get_status",
@@ -173,6 +174,14 @@ All credential fields (`rpc_user`, `rpc_pass`, `rpc_cookie_path` contents, `priv
       "tor_verified": { "type": "boolean" },
       "leaked_ips": { "type": "integer" },
       "fee_sats": { "type": "integer" },
+      "target_fee_sats": { "type": "integer" },
+      "target_fee_satvb": { "type": "number" },
+      "wallet_confirmed_count": { "type": ["integer", "null"] },
+      "wallet_in_flight_count": { "type": ["integer", "null"] },
+      "wallet_total_fee_sats": { "type": ["integer", "null"] },
+      "session_confirmed_count": { "type": "integer" },
+      "session_in_flight_count": { "type": "integer" },
+      "session_total_fee_sats": { "type": "integer" },
       "min_reserve_sats": { "type": "integer" },
       "batch_depth": { "type": "integer" },
       "confirmed_count": { "type": "integer" },

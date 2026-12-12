@@ -4,10 +4,12 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/NRGdigital/nrg-rune-minter/internal/bitcoin"
 	"github.com/NRGdigital/nrg-rune-minter/internal/config"
@@ -29,7 +31,13 @@ func main() {
 	cfgPath := flag.String("config", defaultPath, "Path to config.json")
 	runWizard := flag.Bool("wizard", false, "Force launch of the first-run setup wizard")
 	showVersion := flag.Bool("version", false, "Print version and exit")
+	feeSats := flag.String("fee-sats", "", "Override target fee in sats/mint")
+	targetRate := flag.String("target-sat-vb", "", "Override target fee in sat/vB")
 	flag.Parse()
+	if *feeSats != "" && *targetRate != "" {
+		fmt.Fprintln(os.Stderr, "Use only one of --fee-sats and --target-sat-vb")
+		os.Exit(1)
+	}
 
 	if *showVersion {
 		fmt.Printf("NRG Rune Minter %s (Apache-2.0 | NRG Digital / nrg.monster)\n", Version)
@@ -61,6 +69,27 @@ func main() {
 				fmt.Fprintf(os.Stderr, "Failed to load config (%s): %v\nRun with --wizard to reconfigure.\n", *cfgPath, err)
 				os.Exit(1)
 			}
+		}
+
+		if *feeSats != "" || *targetRate != "" {
+			input := *feeSats
+			if *targetRate != "" {
+				input = *targetRate + " sat/vB"
+			}
+			fee, err := config.ParseTargetFee(input)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Invalid target fee: %v\n", err)
+				os.Exit(1)
+			}
+			if fee > config.ConfirmFeeSats || float64(fee)/config.MintVBytes > cfg.MaxMempoolFeeSatVB {
+				fmt.Fprintf(os.Stderr, "Warning: target %d sats/mint (%.3f sat/vB), max mempool %.3f sat/vB. Type yes to continue: ", fee, float64(fee)/config.MintVBytes, cfg.MaxMempoolFeeSatVB)
+				answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+				if strings.TrimSpace(strings.ToLower(answer)) != "yes" {
+					fmt.Fprintln(os.Stderr, "Fee change cancelled.")
+					return
+				}
+			}
+			cfg.FeeSats = fee
 		}
 
 		backend := bitcoin.NewRPCBackend(cfg)

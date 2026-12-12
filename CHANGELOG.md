@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Wallet-lifetime confirmed and in-flight mint totals and fees from paginated, deduplicated Bitcoin Core wallet history, displayed separately from session statistics.
+- Target fees in sats or sat/vB, CLI overrides, and a live `[F]` editor with warnings, confirmation above 125 sats, and a 10,000-sat hard cap. Live changes last for the current session and apply to the next mint attempt.
+- A terminal session hint for tmux, screen, and plain shells.
+
 ### Planned (`v0.2.0`)
 - Standalone API Mode 2 (`internal/bitcoin/api_backend.go`) with Tor SOCKS5 (`127.0.0.1:9050`) and `/v1/fees/precise` primary mempool floor query + `httptest` sub-sat unit tests.
 - Embedded `nrg-rune-minter mcp` (`stdio` MCP server, 5 sanitized tools, `local_only: true` default) using `github.com/modelcontextprotocol/go-sdk/mcp`.

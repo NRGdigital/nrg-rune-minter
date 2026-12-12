@@ -7,14 +7,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 )
 
 const (
 	ModeRPC = "rpc"
 
 	DonationAddress = "bc1qt0yfse6tx9d2zsnqedsklpwp5dxa742v2eymyd"
+	MaxFeeSats      = int64(10000)
+	ConfirmFeeSats  = int64(125)
+	MintVBytes      = 125
 )
 
 // Config holds persistent operational settings for NRG Rune Minter.
@@ -129,6 +136,45 @@ func (c *Config) MinEligibleWorkerSats() int64 {
 	return c.MinReserveSats + c.FeeSats
 }
 
+// ParseTargetFee accepts sats (e.g. "15" or "15 sats") and rates (e.g. "0.12 sat/vB").
+func ParseTargetFee(input string) (int64, error) {
+	s := strings.ToLower(strings.TrimSpace(input))
+	if strings.HasSuffix(s, "sat/vb") {
+		rate := strings.TrimSpace(strings.TrimSuffix(s, "sat/vb"))
+		n, err := strconv.ParseFloat(rate, 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n <= 0 || n > float64(MaxFeeSats)/MintVBytes {
+			return 0, fmt.Errorf("invalid target rate; maximum is %.2f sat/vB", float64(MaxFeeSats)/MintVBytes)
+		}
+		r, ok := new(big.Rat).SetString(rate)
+		if !ok {
+			return 0, errors.New("invalid target rate")
+		}
+		r.Mul(r, big.NewRat(MintVBytes, 1))
+		quotient, remainder := new(big.Int), new(big.Int)
+		quotient.QuoRem(r.Num(), r.Denom(), remainder)
+		if remainder.Sign() != 0 {
+			quotient.Add(quotient, big.NewInt(1))
+		}
+		if !quotient.IsInt64() {
+			return 0, errors.New("target rate exceeds maximum")
+		}
+		return ValidateFee(quotient.Int64())
+	}
+	s = strings.TrimSpace(strings.TrimSuffix(s, "sats"))
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, errors.New("enter whole sats or a rate followed by sat/vB")
+	}
+	return ValidateFee(n)
+}
+
+func ValidateFee(fee int64) (int64, error) {
+	if fee < 13 || fee > MaxFeeSats {
+		return 0, fmt.Errorf("fee must be between 13 and %d sats/mint", MaxFeeSats)
+	}
+	return fee, nil
+}
+
 // Validate enforces protocol and capital safety bounds.
 func (c *Config) Validate() error {
 	if c.Mode != ModeRPC {
@@ -137,8 +183,11 @@ func (c *Config) Validate() error {
 	if c.WorkerAddress == "" {
 		return errors.New("worker_address is required (must be a Native SegWit bc1q address)")
 	}
-	if c.FeeSats < 13 {
-		return fmt.Errorf("fee_sats (%d) is below safe 0.104 sat/vB relay floor", c.FeeSats)
+	if _, err := ValidateFee(c.FeeSats); err != nil {
+		return err
+	}
+	if math.IsNaN(c.MaxMempoolFeeSatVB) || math.IsInf(c.MaxMempoolFeeSatVB, 0) || c.MaxMempoolFeeSatVB <= 0 {
+		return errors.New("max mempool fee rate must be positive and finite")
 	}
 	if c.MinReserveSats < 546 {
 		return fmt.Errorf("min_reserve_sats (%d) must be >= 546 sats (dust threshold)", c.MinReserveSats)

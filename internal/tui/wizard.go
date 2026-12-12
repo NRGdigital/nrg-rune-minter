@@ -22,6 +22,7 @@ type WizardModel struct {
 	resultCfg  *config.Config
 	done       bool
 	cancelled  bool
+	confirmFee string
 }
 
 func NewWizard(configPath string) WizardModel {
@@ -101,9 +102,9 @@ func (m WizardModel) submitFields() (tea.Model, tea.Cmd) {
 	cfg.RPCPass = strings.TrimSpace(m.inputs[4].Value())
 	cfg.RPCCookiePath = strings.TrimSpace(m.inputs[5].Value())
 
-	fee, err := strconv.ParseInt(strings.TrimSpace(m.inputs[6].Value()), 10, 64)
+	fee, err := config.ParseTargetFee(m.inputs[6].Value())
 	if err != nil {
-		m.errMsg = "Invalid fee_sats number"
+		m.errMsg = err.Error()
 		return m, nil
 	}
 	cfg.FeeSats = fee
@@ -113,6 +114,18 @@ func (m WizardModel) submitFields() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	cfg.MaxMempoolFeeSatVB = maxFee
+	if err := cfg.Validate(); err != nil {
+		m.errMsg = err.Error()
+		return m, nil
+	}
+	if cfg.FeeSats > config.ConfirmFeeSats || float64(cfg.FeeSats)/config.MintVBytes > maxFee {
+		key := fmt.Sprintf("%d:%g", cfg.FeeSats, maxFee)
+		if m.confirmFee != key {
+			m.confirmFee = key
+			m.errMsg = fmt.Sprintf("Warning: target %d sats (%.3f sat/vB); max mempool %.3f. Press Enter again to confirm.", cfg.FeeSats, float64(cfg.FeeSats)/config.MintVBytes, maxFee)
+			return m, nil
+		}
+	}
 	if _, err := bitcoin.ValidateP2WPKHAddress(cfg.WorkerAddress); err != nil {
 		m.errMsg = err.Error()
 		return m, nil
@@ -139,7 +152,7 @@ func (m WizardModel) View() string {
 		"RPC Username         :",
 		"RPC Password         :",
 		"RPC .cookie Path     :",
-		"Flat Fee (sats/mint) :",
+		"Fee (sats or sat/vB) :",
 		"Max Mempool sat/vB   :",
 	}
 	for i, lbl := range labels {

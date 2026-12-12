@@ -73,6 +73,7 @@ NRGdigital/nrg-rune-minter (Apache-2.0)         NRGdigital/nrg-plugins (Marketpl
 ### Phase 2 — Mode 2 Standalone API, Local `stdio` MCP Server & Dual Antigravity/Codex Plugin
 - **Target Version:** `v0.2.0` (with Mode 2 optionally fast-followed in `v0.1.1`)
 - **Scope:**
+  - Wallet-lifetime mint totals from Core history, live target-fee controls and terminal detach/reopen guidance. The planned MCP `get_status` must report the same wallet and fee values as the TUI.
   1. **Mode 2 (Standalone API + Tor + `/v1/fees/precise`):**
      - Restore `internal/bitcoin/api_backend.go` with Tor SOCKS5 (`127.0.0.1:9050`) support and local-only TUI/human WIF management.
      - Query `/v1/fees/precise` first (with `/v1/fees/recommended` and `/fee-estimates` fallbacks) and enforce an `httptest` unit test confirming sub-sat `minimumFee` values down to `0.1 sat/vB` do not round up to `1 sat/vB` and falsely trip the `0.15 sat/vB` circuit breaker.
