@@ -112,6 +112,7 @@ Wallet Totals scan the Core wallet's outgoing, non-conflicted transactions for t
 
 | Document | Purpose |
 | :--- | :--- |
+| [`docs/FAQ.md`](docs/FAQ.md) | Operator FAQ: RPC auth, dashboard states, fees, funding, confirmations, and tmux |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | 5-phase plan (`v0.1.0` → `v0.4.0+`) across `nrg-rune-minter` & `nrg-plugins` |
 | [`docs/TESTING.md`](docs/TESTING.md) | Step-by-step Core RPC setup, `615-sat` live test, Patience Guide |
 | [`docs/AGENT-PROMPTS.md`](docs/AGENT-PROMPTS.md) | Safe Antigravity & Codex prompts for setup, sizing, and daily ops |
